@@ -1132,9 +1132,87 @@ function loop(now){
  }
  requestAnimationFrame(loop)
 }
-function disconnect(){}
-function lobby(){show('lobby','온라인 대전','서버를 준비 중입니다.')}
+let socket,roomCode='',auth='',retry,invite=new URLSearchParams(location.search).get('room')||''
+function disconnect(){
+ clearTimeout(retry)
+ const old=socket;socket=null;old?.close()
+}
+function lobby(error=''){
+ if(!['http:','https:'].includes(location.protocol)){
+  show('lobby','온라인 대전','<p>서버시작.bat 실행 후 서버 주소를 브라우저에서 열어 주세요. 같은 PC는 http://localhost:3000, 초대받았다면 초대 링크로 접속하세요.</p>')
+  return
+ }
+ let saved=''
+ try{saved=sessionStorage.getItem('lastRoom')||''}catch{}
+ show('lobby','온라인 대전','<p id="error"></p><p>방장이 흑돌, 참가자가 백돌입니다. 시작 테마는 방장이 고릅니다.</p>'+btn('host','방 만들기 · '+themes[theme],'primary')+'<h3>방 코드로 참가</h3><div class="row"><input id="code" maxlength="8" placeholder="8자리 방 코드" aria-label="방 코드">'+btn('join','참가','outline')+'</div>'+(saved?btn('reconnect','최근 방 재접속'):''))
+ $('#code').value=invite;$('#error').textContent=error
+}
+function waitPage(){
+ show('wait',socket?.readyState===1?'상대방 연결 대기':'서버 재접속 중','<p>내 자리 · '+color(seat)+'</p><h3>방 코드　'+roomCode+'</h3><p>상대가 연결되면 대국이 진행됩니다.</p>'+btn('copy',icon('copy')+'초대 링크 복사','primary')+btn('leave','처음으로'),false)
+}
+function send(msg){
+ if(socket?.readyState===1)socket.send(JSON.stringify({version:g?.version,...msg}))
+ else toast('서버 연결을 확인하세요')
+}
+async function networkCmd(cmd){
+ if(cmd==='copy'){
+  const url=location.origin+'/?room='+roomCode
+  try{await navigator.clipboard.writeText(url);if(dialogType==='wait')$('#modal h3').textContent='복사 완료 · '+roomCode;else toast('초대 링크를 복사했습니다')}
+  catch{window.prompt('초대 링크를 복사하세요',url)}
+  return
+ }
+ if(cmd==='host')return connect({host:true,theme})
+ if(cmd==='reconnect'){
+  try{const code=sessionStorage.getItem('lastRoom');return connect({code,key:sessionStorage.getItem('room:'+code)})}catch{return lobby('저장된 인증 정보가 없습니다.')}
+ }
+ const code=$('#code').value.trim().toUpperCase()
+ if(!/^[A-F0-9]{8}$/.test(code))return lobby('8자리 방 코드를 입력하세요.')
+ connect({code})
+}
+function connect(request){
+ disconnect()
+ const ws=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws')
+ ws.onopen=()=>{if(ws===socket)send(request)}
+ ws.onmessage=e=>{
+  if(ws!==socket)return
+  const m=JSON.parse(e.data)
+  if(m.error){
+   if(!seat||!m.state&&waiting){home();mode=3;lobby(m.error)}
+   else toast(m.error)
+   return
+  }
+  if(m.seat){
+   seat=m.seat;roomCode=m.code;auth=m.key
+   try{sessionStorage.setItem('lastRoom',roomCode);sessionStorage.setItem('room:'+roomCode,auth)}catch{}
+   online=true;closeModal();return
+  }
+  if(m.state){
+   const fresh=!g||g.round!==m.state.round||g.theme!==m.state.theme||m.event==='rematch'&&!m.again.length
+   g=m.state;waiting=!m.ready
+   if(fresh){scenery();resetPointer();window.scrollTo(0,0)}
+   if(m.event==='rematch'&&m.again.length){
+    show('phase','재대결',m.again.includes(seat)?'<p>상대의 동의를 기다립니다.</p>':btn('restart','재대결 수락','primary'),true)
+    return
+   }
+   changed(m.event);return
+  }
+  if(g&&m.version===g.version){
+   g.time=m.time;g.weather=m.weather
+   for(const p of sides)g.players[p].clock=m.clocks[p-1]
+   if(g.shot)g.shot.left=m.left
+  }
+ }
+ ws.onclose=e=>{
+  if(ws!==socket)return
+  if(!seat||[4001,4002].includes(e.code)){
+   home();mode=3;lobby(e.code===4001?'다른 창에서 접속했습니다.':e.code===4002?'방이 만료되었습니다.':'서버에 연결할 수 없습니다.');return
+  }
+  waiting=true;waitPage();retry=setTimeout(()=>connect({code:roomCode,key:auth}),1800)
+ }
+}
+if(/^[A-F0-9]{8}$/.test(invite))mode=3
 home();requestAnimationFrame(loop)
+if(mode===3)cfg.seen?start():rulePage(true)
 </script></body></html>
 
 <!--

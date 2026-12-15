@@ -37,3 +37,7 @@ game.js에 시간패 우선, 조준·물리 중 총시간 유지, 난이도별 �
 ## 9. 한국어 시작 화면·대국판·도감·설정과 효과 (기준 3691236)
 app.js, style.css, assets, template.html, build.mjs 구현. Chromium 정책상 file URL은 차단되어 HTML 내용을 직접 로드해 1440·390 화면 및 로컬 2인 카드 선택과 착수 확인. 엔진 19건 통과.
 다음: 온라인 서버 및 Windows 실행.
+
+## 10. 서버 권한 온라인 대전과 Windows 실행 지원 (기준 14c48b9)
+server.mjs, server/room.mjs, app.js, 배치 파일 4종 및 WINDOWS_SERVER.md 추가. WebSocket 실제 접속·오입력·버전·재접속·비공개 정보 테스트 포함 21건 통과. Linux에서만 실행, 터널 미개방.
+다음: 전체 기능 검증과 보정.
