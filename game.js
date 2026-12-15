@@ -170,9 +170,12 @@ function step(g,a,p){
   return true
  }
  if(g.phase!=='play'||g.shot)return false
- if(type!=='place'||!legal(g,i))return false
+ if(type==='aim'&&remaining(g,p,id)&&cards[id].target&&!g.aim){g.aim=id;return true}
+ if(type==='cancel'&&g.aim){g.aim='';return true}
+ if(type==='use'&&(!g.aim||g.aim===id))return use(g,a,p)
+ if(g.aim||type!=='place'||!legal(g,i))return false
  if(g.board[i])g.height[i]=(g.height[i]||1)+1
- g.board[i]=p;g.last=i;g.moves++;u.count++
+ g.board[i]=p;g.last=i;g.moves++;u.count++;passive(g,p,i)
  if(!judge(g,p)){
   if(g.extra>0){g.extra--;g.time=10000}
   else pass(g)
@@ -182,5 +185,102 @@ function step(g,a,p){
 export function act(g,a,p=g.turn){
  if(!a||p!==g.turn||!sides.includes(p)||!step(g,a,p))return false
  g.version++
+ return true
+}
+export function remaining(g,p,id){
+ if(typeof id!=='string'||!Object.hasOwn(cards,id)||!has(g,p,id))return 0
+ const u=g.players[p],limit=cards[id].limit
+ if(limit==='격회')return u.doubleBlock===Math.floor((g.round-u.owned[id])/2)?0:1
+ if(limit==='한번')return u[id]?0:1
+ return typeof limit==='number'?limit+Number(has(g,p,'recharge'))-(u.used[id]||0):0
+}
+function spend(g,p,id){
+ const u=g.players[p]
+ if(id==='double')u.doubleBlock=Math.floor((g.round-u.owned[id])/2)
+ else if(cards[id].limit==='한번')u[id]=true
+ else u.used[id]=(u.used[id]||0)+1
+}
+function put(g,i,p){
+ g.board[i]=p;delete g.height[i]
+ if(i===g.last)g.last=-1
+}
+function bonus(g,p,places){
+ const i=random(places.filter(j=>!forbidden(g.board,j,p,has(g,p,'rulebreaker'))))
+ if(valid(i))put(g,i,p)
+}
+function damage(g,p,targets){
+ const victims=targets.filter(j=>g.board[j]===3-p)
+ for(const i of targets)put(g,i,0)
+ if(has(g,p,'harvest'))g.players[p].kills+=victims.length
+ const other=g.players[3-p]
+ if(victims.length&&has(g,3-p,'survivor')&&!other.flags.saved){
+  other.flags.saved=true
+  bonus(g,3-p,cells.filter(i=>distance(i,victims[0])===1))
+ }
+}
+function passive(g,p,i){
+ const u=g.players[p],first=u.count===1
+ const once=(id,condition)=>{
+  if(has(g,p,id)&&condition&&!u.flags[id]){g.extra++;u.flags[id]=true}
+ }
+ once('pioneer',distance(i,112)===7)
+ once('opening',first)
+ once('revenge',first&&g.previous===3-p)
+ once('center_bonus',i===112)
+ once('diagonal_master',dirs.slice(2).some(d=>line(g.board,i,p,d).length>=3))
+ if(has(g,p,'tempo')&&u.count%6===0)g.extra++
+ if(first&&has(g,p,'twin'))bonus(g,p,[224-i])
+ if(first&&has(g,p,'outposts'))bonus(g,p,stars.filter(j=>j!==112))
+ if(has(g,p,'capture')){
+  const taken=[]
+  for(const d of dirs)for(const sign of [1,-1]){
+   const [a,b,c]=[1,2,3].map(k=>offset(i,d,k*sign))
+   if(g.board[a]===3-p&&g.board[b]===3-p&&g.board[c]===p)taken.push(a,b)
+  }
+  damage(g,p,taken)
+ }
+}
+export function area(id,i){
+ if(!valid(i))return []
+ switch(cards[id]?.target){
+  case 'row':return cells.filter(j=>y(j)===y(i))
+  case 'rotate':case 'square':return cells.filter(j=>distance(i,j)<=1)
+  case 'cross':return cells.filter(j=>Math.abs(x(j)-x(i))+Math.abs(y(j)-y(i))<=1)
+  case 'col':return cells.filter(j=>x(j)===x(i))
+  default:return [i]
+ }
+}
+function rotate(g,list,to){
+ const b=g.board.slice()
+ for(const i of list)g.board[to(i)]=b[i]
+ g.height={};g.last=-1
+}
+export function targetOK(g,id,i,j){
+ const p=g.turn,t=cards[id].target,b=g.board
+ if(!t)return true
+ if(!valid(i))return false
+ if(t==='enemy')return b[i]===3-p
+ if(t==='move'||t==='swap')return b[i]===p&&valid(j)&&(t==='move'?!forbidden(b,j,p,has(g,p,'rulebreaker')):b[j]===3-p)
+ if(t==='flick')return b[i]===p
+ if(t==='rotate'&&distance(i,112)===7)return false
+ return area(id,i).some(k=>b[k])
+}
+function use(g,a,p){
+ const {id,i,j}=a
+ if(!remaining(g,p,id)||!targetOK(g,id,i,j))return false
+ const list=area(id,i)
+ switch(id){
+  case 'double':g.extra++;break
+  case 'triple':g.extra+=2;break
+  case 'remove':case 'bomb':case 'row':damage(g,p,list);break
+  case 'convert':put(g,i,p);break
+  case 'swap':case 'relocate':rotate(g,[i,j],k=>k===i?j:i);break
+  case 'tornado':rotate(g,list,k=>pos(x(i)+y(i)-y(k),y(i)+x(k)-x(i)));break
+  case 'conveyor':rotate(g,list,k=>pos((x(k)+2)%15,y(k)));break
+  default:return false
+ }
+ spend(g,p,id);g.aim=''
+ g.fx={id,list,seq:g.version+1}
+ if(!g.shot)judge(g,p)
  return true
 }
