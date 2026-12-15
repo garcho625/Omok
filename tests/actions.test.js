@@ -71,3 +71,27 @@ test('환경 투사체 방어와 반격',()=>{
  strike(g,0,0);assert.equal(g.board[2],0)
  strike(g,2,0);assert.ok(g.players[2].flags.counter)
 })
+import {ai,difficulty} from '../game.js'
+test('조준 시간 보존과 시간패',()=>{
+ const g=game('remove');tick(g,6000)
+ act(g,{type:'aim',id:'remove'});tick(g,5000)
+ assert.equal(g.time,4000);assert.equal(g.players[1].clock,289000)
+ act(g,{type:'cancel'});g.extra=2;tick(g,4000)
+ assert.equal(g.turn,2);assert.equal(g.extra,0)
+ g.players[2].clock=100;g.theme='battlefield';g.weather=100
+ tick(g,100);assert.equal(g.winner,1);assert.equal(g.projectile,null)
+})
+test('AI 차단과 적응',()=>{
+ const g=game();g.board.splice(0,4,2,2,2,2)
+ assert.equal(ai(g,10).i,4)
+ g.players[2].run=4;assert.equal(difficulty(g,1,5,true),7)
+ assert.equal(difficulty(g,1,9,true),10)
+})
+test('양쪽 자동 대국',()=>{
+ const g=create()
+ for(let k=0;k<2600&&g.phase!=='end';k++){
+  if(g.shot)tick(g,1800)
+  else {const a=ai(g,5);if(a)assert.ok(act(g,a));else tick(g,10000)}
+ }
+ assert.equal(g.phase,'end')
+})

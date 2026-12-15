@@ -418,7 +418,20 @@ function settle(g){
  judge(g,p)
 }
 export function tick(g,ms){
- if(g.shot&&(g.shot.left-=ms)<=0){settle(g);g.version++}
+ while(ms>0&&(g.phase==='play'||g.phase==='duel'&&g.shot)){
+  const u=g.players[g.turn],normal=g.phase==='play',battle=normal&&g.theme==='battlefield'
+  const counting=normal&&!g.shot&&!g.aim
+  const dt=Math.min(ms,normal?u.clock:Infinity,counting?g.time:Infinity,g.shot?.left??Infinity,battle&&!g.shot?g.weather:Infinity)
+  ms-=dt
+  if(normal)u.clock-=dt
+  if(counting)g.time-=dt
+  if(battle)g.weather=Math.max(0,g.weather-dt)
+  if(normal&&u.clock<=0){finish(g,3-g.turn,'시간패');g.version++;break}
+  if(g.shot&&(g.shot.left-=dt)<=0){settle(g);g.version++}
+  if(g.phase!=='play')break
+  if(battle&&!g.shot&&g.weather<=0){strike(g);g.weather=30000}
+  if(g.time<=0){pass(g);g.version++}
+ }
 }
 function setupDuel(g){
  g.board=cells.map(()=>0);g.mini=0
@@ -487,6 +500,110 @@ export function strike(g,edge=Math.floor(Math.random()*4),lane=Math.floor(Math.r
   }
  }
  g.projectile={route,hit,blocked,seq:++g.version}
+}
+export function difficulty(g,p,base,adaptive){
+ return Math.min(10,base+(adaptive?Math.floor(g.players[3-p].run/2):0))
+}
+export function aimVector(i,a,b){
+ const dx=a-x(i),dy=b-y(i),scale=Math.min(1,5/Math.hypot(dx,dy))
+ return {dx:dx*scale,dy:dy*scale}
+}
+function aiShot(g,p){
+ let best=-Infinity,move
+ for(const i of cells)if(g.board[i]===p)for(const j of cells)if(g.board[j]===3-p){
+  const score=distance(j,112)-distance(i,j)*.5
+  if(score>best){
+   best=score;move={i,...aimVector(i,x(i)+6*(x(j)-x(i)),y(i)+6*(y(j)-y(i)))}
+  }
+ }
+ return move
+}
+function tactic(g,p,id,enemy){
+ const t=cards[id].target,b=g.board,own=cells.filter(i=>b[i]===p)
+ let i,j
+ if(!t){
+  if(id==='shake'&&enemy.length<5)return
+ }else if(t==='flick'){
+  const move=aiShot(g,p)
+  return move&&{type:'use',id,...move}
+ }else if(t==='move'||t==='swap'){
+  i=own.at(-1)
+  j=t==='move'?cells.find(k=>distance(k,112)<=3&&targetOK(g,id,i,k)):enemy[0]
+ }else if(t==='enemy')i=enemy[0]
+ else{
+  let best=-Infinity
+  for(const k of cells)if(targetOK(g,id,k)){
+   const score=area(id,k).reduce((sum,l)=>sum+(b[l]===p?-1:b[l]?1:0),0)
+   if(score>best){best=score;i=k}
+  }
+ }
+ if(targetOK(g,id,i,j))return {type:'use',id,i,j}
+}
+function evaluate(g,i,p,advanced){
+ const b=g.board
+ if(g.players[p].tower)return b[i]===p?1e6*(g.height[i]||1):1
+ let sum=0,threats=0
+ for(const [k,d] of dirs.entries()){
+  const path=line(b,i,p,d),n=path.length
+  if(n===5||n>5&&has(g,p,'rulebreaker')||n===4&&(has(g,p,'four')||k>=2&&has(g,p,'diagonal')))return 1e8
+  const open=Number(b[offset(path[0],d,-1)]===0)+Number(b[offset(path.at(-1),d,1)]===0)
+  sum+=open*12**n
+  if(advanced){
+   if(n>=3&&open)threats++
+   for(let start=-4;start<=0;start++){
+    let count=1
+    for(let k=start;k<start+5;k++)if(k){
+     const v=b[offset(i,d,k)]
+     if(v===p)count++
+     else if(v!==0){count=0;break}
+    }
+    sum+=6**count
+   }
+  }
+ }
+ return sum+(threats>=2?5000:0)
+}
+export function ai(g,level=5){
+ const p=g.turn,u=g.players[p]
+ if(g.shot)return
+ switch(g.phase){
+  case 'draft':return {type:'pick',id:g.options.find(id=>['four','tower','opening','triple','fake_game','streak'].includes(id))||random(g.options)}
+  case 'tower':return {type:'tower',on:!has(g,p,'four')&&Math.random()<.92}
+  case 'choice':return {type:'choose',id:random(['duel','rps'])}
+  case 'duel':return {type:'shoot',...aiShot(g,p)}
+  case 'rps':return {type:'hand',i:random([0,1,2])}
+  case 'round':return {type:'next'}
+  case 'play':break
+  default:return
+ }
+ const places=cells.filter(i=>legal(g,i)),enemy=cells.filter(i=>g.board[i]===3-p)
+ const mistake=Math.random()<[0,.8,.6,.4,.2][level]
+ if(mistake&&places.length)return {type:'place',i:random(places)}
+ const advanced=Math.random()<(level-5)/5
+ const priority=i=>Math.max(...dirs.map(d=>line(g.board,i,3-p,d).length))+(g.height[i]||0)
+ enemy.sort((a,b)=>priority(b)-priority(a))
+ let score=-Infinity,best
+ for(const i of places){
+  let attack=evaluate(g,i,p,advanced),defense=evaluate(g,i,3-p,advanced)
+  if(defense>=1e8&&!legal(g,i,3-p))defense=0
+  for(const [id,points] of [['corners',corners],['stars',stars]])if(points.includes(i)){
+   if(has(g,p,id))attack+=progress(g,p,id)[0]===points.length-1?1e10:3000
+   if(has(g,3-p,id))defense+=progress(g,3-p,id)[0]===points.length-1?1e9:250
+  }
+  const value=attack+defense*.88-distance(i,112)*3+Math.random()*2
+  if(value>score){best=i;score=value}
+ }
+ if(score<1e8){
+  for(const id of [...Object.keys(u.owned),u.gift])if(remaining(g,p,id)){
+   const instant=id==='double'||id==='triple'
+   if(!instant&&enemy.length<2)continue
+   if(instant||advanced||Math.random()<.4||score>1e6){
+    const move=tactic(g,p,id,enemy)
+    if(move)return move
+   }
+  }
+ }
+ if(valid(best))return {type:'place',i:best}
 }
 
 </script></body></html>
