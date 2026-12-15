@@ -31,3 +31,15 @@ test('포획과 선봉',()=>{
  g.board.splice(0,3,1,2,2)
  place(g,3);assert.deepEqual(g.board.slice(0,4),[1,0,0,1]);assert.equal(g.turn,1)
 })
+import {simulate,tick} from '../game.js'
+for(const id of ['shake','flick'])test(id+' 충돌 및 중복 방지',()=>{
+ const g=game(id)
+ g.board.splice(10,5,1,2,2,2,2)
+ assert.ok(act(g,{type:'use',id,i:10,dx:5,dy:0}))
+ assert.ok(!place(g,2))
+ const {result,lost,frames}=simulate(g.board,g.shot,true)
+ assert.equal(result.filter(Boolean).length+lost.length,5)
+ if(id==='flick')assert.ok(lost.includes(14))
+ assert.equal(frames.length,72)
+ tick(g,1800);assert.deepEqual(g.board,result)
+})

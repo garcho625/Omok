@@ -270,6 +270,7 @@ function use(g,a,p){
  if(!remaining(g,p,id)||!targetOK(g,id,i,j))return false
  const list=area(id,i)
  switch(id){
+  case 'shake':case 'flick':if(!launch(g,a))return false;break
   case 'double':g.extra++;break
   case 'triple':g.extra+=2;break
   case 'remove':case 'bomb':case 'row':damage(g,p,list);break
@@ -283,4 +284,81 @@ function use(g,a,p){
  g.fx={id,list,seq:g.version+1}
  if(!g.shot)judge(g,p)
  return true
+}
+// Board units, equal masses, 120 Hz. Only initial conditions travel over the wire.
+export function simulate(board,shot,record=false){
+ const pieces=cells.filter(i=>board[i]).map(i=>({i,p:board[i],a:x(i),b:y(i),u:0,v:0}))
+ let seed=shot.seed
+ const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ for(const s of pieces){
+  if(shot.shake){
+   const angle=rand()*Math.PI*2,speed=6+rand()*15
+   s.u=Math.cos(angle)*speed;s.v=Math.sin(angle)*speed
+  }else if(s.i===shot.i){s.u=shot.dx*6;s.v=shot.dy*6}
+ }
+ const frames=[],lost=[]
+ let live=pieces
+ for(let t=0;t<216;t++){
+  for(const s of live){
+   s.a+=s.u/120;s.b+=s.v/120
+   s.u*=.979;s.v*=.979
+  }
+  const bins=new Map()
+  for(const s of live){
+   const key=Math.floor(s.a)+32*Math.floor(s.b)
+   for(let m=-1;m<=1;m++)for(let n=-1;n<=1;n++){
+    const bucket=bins.get(key+m+32*n)
+    if(!bucket)continue
+    for(const h of bucket){
+     const da=s.a-h.a,db=s.b-h.b,r2=da*da+db*db
+     if(r2>=.84*.84)continue
+     const r=Math.sqrt(r2),na=r?da/r:1,nb=r?db/r:0
+     const overlap=(.84-r)/2,impulse=Math.min(0,(s.u-h.u)*na+(s.v-h.v)*nb)*.94
+     s.a+=na*overlap;s.b+=nb*overlap;h.a-=na*overlap;h.b-=nb*overlap
+     s.u-=impulse*na;s.v-=impulse*nb;h.u+=impulse*na;h.v+=impulse*nb
+    }
+   }
+   if(!bins.has(key))bins.set(key,[])
+   bins.get(key).push(s)
+  }
+  live=live.filter(s=>{
+   if(s.a>=-.5&&s.a<=14.5&&s.b>=-.5&&s.b<=14.5)return true
+   lost.push(s.i);return false
+  })
+  if(record&&t%3===0)frames.push(live.map(s=>[s.a,s.b,s.p]))
+ }
+ const result=cells.map(()=>0)
+ for(const s of live){
+  let best=Infinity,index
+  for(const i of cells)if(!result[i]){
+   const r=(x(i)-s.a)**2+(y(i)-s.b)**2
+   if(r<best){best=r;index=i}
+  }
+  result[index]=s.p
+ }
+ return {frames,result,lost}
+}
+function launch(g,a){
+ const {i,dx,dy}=a,shake=a.id==='shake'
+ if(!shake&&(!valid(i)||g.board[i]!==g.turn||![dx,dy].every(Number.isFinite)||Math.hypot(dx,dy)<.15||Math.hypot(dx,dy)>5.001))return false
+ g.shot={i:shake?-1:i,dx:shake?0:dx,dy:shake?0:dy,shake,seed:Math.floor(Math.random()*4294967296),left:1800}
+ return true
+}
+function settle(g){
+ const {lost,result}=simulate(g.board,g.shot)
+ const p=g.turn
+ g.shot=null;g.height={};g.last=-1
+ const old=g.board
+ g.board=result
+ if(g.phase==='duel'){duelEnd(g);return}
+ const victims=lost.filter(i=>old[i]===3-p)
+ if(has(g,p,'harvest'))g.players[p].kills+=victims.length
+ if(victims.length&&has(g,3-p,'survivor')&&!g.players[3-p].flags.saved){
+  g.players[3-p].flags.saved=true
+  bonus(g,3-p,cells.filter(i=>distance(i,victims[0])===1))
+ }
+ judge(g,p)
+}
+export function tick(g,ms){
+ if(g.shot&&(g.shot.left-=ms)<=0){settle(g);g.version++}
 }
