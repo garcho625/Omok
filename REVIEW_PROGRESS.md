@@ -45,3 +45,10 @@ server.mjs, server/room.mjs, app.js, 배치 파일 4종 및 WINDOWS_SERVER.md �
 ## 11. 전체 규칙·브라우저 검증과 회귀 수정 (기준 4c90e0b)
 추가 수의 턴 시간 공유, 이동 후 금수, Esc 이후 필수 선택창 복귀 및 화면 갱신 개선. scripts/browser.py 방 코드 표시 대기 보정. Node 73건 통과, 별도 AI 25판 종료, Chromium 320·390·768·1440 및 두 세션 재접속·재대결 통과. game.js, app.js, style.css, tests, 배치와 빌드 서식 정리.
 다음: 도감, 배포, 압축 검증과 원격 확인.
+
+## 12. 배포와 백업 (기준 af1531b)
+
+- README, AUGMENTS, CHANGELOG, REVIEW_REPORT 및 scripts/guide.mjs와 scripts/package.py를 추가·갱신했습니다. 도감 기준 열에 재설계 여부를 기록했습니다.
+- node build.mjs, node scripts/guide.mjs, python scripts/package.py 순으로 재생성합니다. Git 소스에서는 먼저 npm ci를 실행합니다. ZIP과 node_modules는 저장소에서 제외하며 단일 HTML 두 파일은 추적합니다.
+- 두 ZIP을 실제로 풀어 7개/58개 파일을 확인했습니다. 서버 패키지에서 재빌드 결과 일치, 73건 통과, HTTP 응답 일치를 확인했습니다.
+- 다음 작업은 필요 시 Windows 실기기와 공유 환경에서 확인하는 것입니다. 직접 외부 공유하지 않았습니다. 이 기록을 포함한 커밋 해시는 git log -1로 확인하세요. 각 단계는 로컬 work에서 원격 main으로 일반 푸시합니다.
