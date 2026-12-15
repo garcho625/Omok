@@ -43,3 +43,14 @@ for(const id of ['shake','flick'])test(id+' 충돌 및 중복 방지',()=>{
  assert.equal(frames.length,72)
  tick(g,1800);assert.deepEqual(g.board,result)
 })
+test('특수승리가 사목보다 우선',()=>{
+ const g=game('corners','four')
+ for(const i of [0,14,210,221,222,223])g.board[i]=1
+ place(g,224);assert.equal(g.phase,'end');assert.equal(g.reason,'네 귀퉁이')
+})
+test('가짜 게임 동점 후 획득자 패배',()=>{
+ const g=game();g.round=7;g.phase='draft';g.options=['fake_game']
+ act(g,{type:'pick',id:'fake_game'});act(g,{type:'choose',id:'rps'})
+ for(const i of [0,0,0,1])assert.ok(act(g,{type:'hand',i}))
+ assert.equal(g.winner,2);assert.equal(g.phase,'end')
+})

@@ -141,7 +141,19 @@ export function finish(g,p,reason,whole=false){
 }
 function pass(g){g.turn=3-g.turn;g.extra=0;g.aim='';g.time=10000}
 export const legal=(g,i,p=g.turn)=>valid(i)&&((g.players[p].tower&&g.board[i]===p)||!forbidden(g.board,i,p,has(g,p,'rulebreaker')))
+export function progress(g,p,id){
+ const u=g.players[p]
+ if(id==='harvest')return [u.kills,10]
+ if(id==='streak')return [u.chain,3]
+ const points=id==='corners'?corners:stars
+ return [points.filter(i=>g.board[i]===p).length,points.length]
+}
 function judge(g,p){
+ for(const s of [p,3-p])for(const id of ['corners','stars','harvest']){
+  if(!has(g,s,id))continue
+  const [n,goal]=progress(g,s,id)
+  if(n>=goal){finish(g,s,cards[id].name,true);return true}
+ }
  for(const s of [p,3-p]){
   const u=g.players[s]
   for(const i of cells)if(g.board[i]===s){
@@ -159,6 +171,7 @@ function step(g,a,p){
   if(type==='roll'&&!g.rolled){g.options=offer(g,p,g.options);g.rolled=true;return true}
   if(type!=='pick'||!g.options.includes(id))return false
   u.owned[id]=g.round
+  if(id==='fake_game'){g.phase='choice';g.options=[];return true}
   if(p===1){g.turn=2;g.options=offer(g,2);g.rolled=false}
   else prepare(g)
   return true
@@ -169,7 +182,26 @@ function step(g,a,p){
   if(!g.queue.length)g.phase='play'
   return true
  }
- if(g.phase!=='play'||g.shot)return false
+ if(g.shot)return false
+ if(g.phase==='choice'&&type==='choose'&&['rps','duel'].includes(id)){
+  g.phase=id;g.hands={};g.mini=0
+  if(id==='duel')setupDuel(g)
+  return true
+ }
+ if(g.phase==='rps'&&type==='hand'&&[0,1,2].includes(i)){
+  g.hands[p]=i;g.turn=3-p
+  if(g.hands[g.turn]!==undefined){
+   const other=g.hands[g.turn],outcome=(i-other+3)%3
+   const labels=['가위','바위','보']
+   g.reason=color(g.turn)+' '+labels[other]+' · '+color(p)+' '+labels[i]
+   g.hands={}
+   if(outcome)finish(g,outcome===1?p:g.turn,g.reason,true)
+   else g.reason+=' · 비겼습니다. 다시 선택하세요.'
+  }
+  return true
+ }
+ if(g.phase==='duel')return type==='shoot'&&launch(g,{i,dx:a.dx,dy:a.dy})
+ if(g.phase!=='play')return false
  if(type==='aim'&&remaining(g,p,id)&&cards[id].target&&!g.aim){g.aim=id;return true}
  if(type==='cancel'&&g.aim){g.aim='';return true}
  if(type==='use'&&(!g.aim||g.aim===id))return use(g,a,p)
@@ -361,4 +393,18 @@ function settle(g){
 }
 export function tick(g,ms){
  if(g.shot&&(g.shot.left-=ms)<=0){settle(g);g.version++}
+}
+function setupDuel(g){
+ g.board=cells.map(()=>0);g.mini=0
+ for(const col of [1,4,7,10,13]){
+  g.board[pos(col,2)]=2;g.board[pos(col,12)]=1
+ }
+}
+function duelEnd(g){
+ g.mini++;g.turn=3-g.turn
+ const [a,b]=sides.map(p=>g.board.filter(v=>v===p).length)
+ if(!a||!b||g.mini>=16){
+  if(a===b){setupDuel(g);g.reason='동점 재경기'}
+  else finish(g,a>b?1:2,'알까기 '+a+' : '+b,true)
+ }
 }
