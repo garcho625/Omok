@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {create,act,remaining,finish} from '../game.js'
 function game(...ids){
- const g=create();g.phase='play'
+ const g=create();g.phase='play';g.players[1].gift=g.players[2].gift='none'
  for(const id of ids)g.players[1].owned[id]=1
  return g
 }
@@ -53,4 +53,21 @@ test('가짜 게임 동점 후 획득자 패배',()=>{
  act(g,{type:'pick',id:'fake_game'});act(g,{type:'choose',id:'rps'})
  for(const i of [0,0,0,1])assert.ok(act(g,{type:'hand',i}))
  assert.equal(g.winner,2);assert.equal(g.phase,'end')
+})
+import {strike,cards,themes} from '../game.js'
+test('50종과 테마 교체',()=>{
+ assert.equal(Object.keys(cards).length,50)
+ for(const t in themes){
+  const g=create(t)
+  assert.equal(cards[g.players[1].gift].theme,t)
+  g.round=3;finish(g,0,'무');act(g,{type:'next'})
+  assert.notEqual(g.theme,t)
+ }
+})
+test('환경 투사체 방어와 반격',()=>{
+ const g=game();g.players[1].gift='battlefield_bunker';g.players[2].gift='battlefield_counter'
+ g.board[2]=1;g.board[9]=2
+ strike(g,0,0);assert.equal(g.board[2],1)
+ strike(g,0,0);assert.equal(g.board[2],0)
+ strike(g,2,0);assert.ok(g.players[2].flags.counter)
 })

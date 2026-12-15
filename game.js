@@ -105,7 +105,7 @@ export function offer(g,p,old=[]){
  return result
 }
 function begin(g){
- g.round++
+ g.round++;changeTheme(g)
  Object.assign(g,{board:cells.map(()=>0),height:{},last:-1,turn:g.round%2?1:2,phase:'play',extra:0,aim:'',winner:0,reason:'',path:[],shot:null,fx:null,time:10000,weather:30000,queue:[],options:[],moves:0})
  for(const p of sides){
   Object.assign(g.players[p],{used:{},tower:false,count:0,clock:300000,flags:{}})
@@ -241,6 +241,11 @@ function bonus(g,p,places){
  if(valid(i))put(g,i,p)
 }
 function damage(g,p,targets){
+ const f=g.players[3-p].flags
+ if(has(g,3-p,'winter_armor')&&!f.armor){
+  const protect=targets.find(i=>g.board[i]===3-p)
+  if(valid(protect)){targets=targets.filter(i=>i!==protect);f.armor=true}
+ }
  const victims=targets.filter(j=>g.board[j]===3-p)
  for(const i of targets)put(g,i,0)
  if(has(g,p,'harvest'))g.players[p].kills+=victims.length
@@ -255,6 +260,14 @@ function passive(g,p,i){
  const once=(id,condition)=>{
   if(has(g,p,id)&&condition&&!u.flags[id]){g.extra++;u.flags[id]=true}
  }
+ once('summer_surf',distance(i,112)===6)
+ once('winter_camp',stars.includes(i))
+ once('autumn_harvest',cells.some(j=>distance(i,j)===1&&g.board[j]===3-p))
+ if(u.flags.counter){g.extra++;u.flags.counter=false}
+ if(has(g,p,'night_nocturnal')&&[5,10].includes(u.count))g.extra++
+ if(has(g,p,'night_starlight')&&u.count===3)bonus(g,p,stars)
+ if(has(g,p,'autumn_golden')&&u.count===4)bonus(g,p,corners)
+ if(has(g,p,'spring_sprout')&&u.count===2)bonus(g,p,cells.filter(j=>distance(i,j)===1))
  once('pioneer',distance(i,112)===7)
  once('opening',first)
  once('revenge',first&&g.previous===3-p)
@@ -278,7 +291,9 @@ export function area(id,i){
   case 'row':return cells.filter(j=>y(j)===y(i))
   case 'rotate':case 'square':return cells.filter(j=>distance(i,j)<=1)
   case 'cross':return cells.filter(j=>Math.abs(x(j)-x(i))+Math.abs(y(j)-y(i))<=1)
-  case 'col':return cells.filter(j=>x(j)===x(i))
+  case 'meteor':return cells.filter(j=>y(j)===y(i)&&distance(i,j)<=1)
+  case 'petals':return cells.filter(j=>Math.abs(x(i)-x(j))===1&&Math.abs(y(i)-y(j))===1)
+  case 'snow':case 'col':return cells.filter(j=>x(j)===x(i))
   default:return [i]
  }
 }
@@ -291,6 +306,9 @@ export function targetOK(g,id,i,j){
  const p=g.turn,t=cards[id].target,b=g.board
  if(!t)return true
  if(!valid(i))return false
+ if(t==='push')return b[i]===3-p&&x(i)<14&&!b[i+1]
+ if(t==='own')return b[i]===p&&cells.some(k=>distance(k,i)===1&&!forbidden(b,k,p,has(g,p,'rulebreaker')))
+ if(t==='petals')return area(id,i).some(k=>b[k]===3-p)
  if(t==='enemy')return b[i]===3-p
  if(t==='move'||t==='swap')return b[i]===p&&valid(j)&&(t==='move'?!forbidden(b,j,p,has(g,p,'rulebreaker')):b[j]===3-p)
  if(t==='flick')return b[i]===p
@@ -305,6 +323,13 @@ function use(g,a,p){
   case 'shake':case 'flick':if(!launch(g,a))return false;break
   case 'double':g.extra++;break
   case 'triple':g.extra+=2;break
+  case 'summer_tide':rotate(g,list,k=>pos(x(k),(y(k)+2)%15));break
+  case 'summer_breeze':rotate(g,[i,i+1],k=>k===i?i+1:i);break
+  case 'spring_bloom':bonus(g,p,cells.filter(k=>distance(i,k)===1));break
+  case 'spring_petals':damage(g,p,list.filter(k=>g.board[k]===3-p));break
+  case 'autumn_gale':rotate(g,list,k=>pos((x(k)+12)%15,y(k)));break
+  case 'winter_avalanche':damage(g,p,list.filter(k=>g.board[k]).slice(0,2));break
+  case 'night_meteor':case 'battlefield_bombardment':
   case 'remove':case 'bomb':case 'row':damage(g,p,list);break
   case 'convert':put(g,i,p);break
   case 'swap':case 'relocate':rotate(g,[i,j],k=>k===i?j:i);break
@@ -407,4 +432,58 @@ function duelEnd(g){
   if(a===b){setupDuel(g);g.reason='동점 재경기'}
   else finish(g,a>b?1:2,'알까기 '+a+' : '+b,true)
  }
+}
+export const themes={summer:'여름',spring:'봄',autumn:'가을',winter:'겨울',night:'밤',battlefield:'전쟁터'}
+define([
+ ['summer_tide','밀물','≋',1,'선택한 세로줄을 아래로 두 칸 순환 이동합니다.','col'],
+ ['summer_surf','파도타기','∿','지속','가장자리에서 두 번째 줄에 직접 두면 라운드당 한 번 더 둡니다.'],
+ ['summer_breeze','바닷바람','➳',1,'상대 돌 하나를 오른쪽 빈칸으로 한 칸 밉니다.','push']
+],'summer')
+define([
+ ['spring_bloom','개화','✿',1,'내 돌 하나의 빈 인접 지점 중 무작위 합법 위치에 내 돌을 피웁니다.','own'],
+ ['spring_sprout','새싹','♧','지속','두 번째 직접 착수 때 주변 빈 합법 위치 하나에 내 돌이 돋아납니다.'],
+ ['spring_petals','꽃비','❀',1,'선택한 칸의 대각선 한 칸에 있는 상대 돌을 제거합니다.','petals']
+],'spring')
+define([
+ ['autumn_gale','돌풍','➜',1,'선택한 가로줄을 왼쪽으로 세 칸 순환 이동합니다.','row'],
+ ['autumn_harvest','수확','♧','지속','상대 돌 옆에 직접 착수하면 라운드당 한 번 더 둡니다.'],
+ ['autumn_golden','황금빛','☀','지속','네 번째 직접 착수 때 빈 모서리 중 합법 위치 하나를 차지합니다.']
+],'autumn')
+define([
+ ['winter_avalanche','눈사태','❄',1,'선택한 세로줄의 가장 위쪽 돌부터 두 개를 제거합니다.','snow'],
+ ['winter_camp','설원 야영','△','지속','화점에 직접 두면 라운드당 한 번 더 둡니다.'],
+ ['winter_armor','얼음 갑옷','◇','지속','라운드마다 상대의 첫 직접 제거 효과로부터 내 돌 하나를 보호합니다. 물리·전향 제외.']
+],'winter')
+define([
+ ['night_meteor','유성','☄',1,'지정한 곳과 좌우 한 칸의 양쪽 돌을 제거합니다.','meteor'],
+ ['night_starlight','별빛','✧','지속','세 번째 직접 착수 때 빈 화점 중 합법 위치 하나를 차지합니다.'],
+ ['night_nocturnal','야행성','☾','지속','라운드의 내 5번째, 10번째 직접 착수에 한 번씩 더 둡니다.']
+],'night')
+define([
+ ['battlefield_bombardment','폭격','✹',1,'선택한 위치 중심 3×3의 모든 돌을 제거합니다.','square'],
+ ['battlefield_bunker','방공호','⬡','지속','라운드마다 내 돌이 받을 첫 환경 피해를 방어합니다.'],
+ ['battlefield_counter','반격 명령','↯','지속','환경 피해로 내 돌이 사라지면 다음 직접 착수에 한 수 추가합니다. 중첩 불가.']
+],'battlefield')
+function changeTheme(g){
+ if([4,7,10].includes(g.round))g.theme=random(Object.keys(themes).filter(t=>t!==g.theme))
+ if([1,4,7,10].includes(g.round)){
+  const pool=Object.values(cards).filter(c=>c.theme===g.theme)
+  for(const p of sides)g.players[p].gift=random(pool).id
+ }
+ g.projectile=null
+}
+export function strike(g,edge=Math.floor(Math.random()*4),lane=Math.floor(Math.random()*15)){
+ const route=Array.from({length:15},(_,k)=>edge%2?pos(lane,k):pos(k,lane))
+ if(edge>=2)route.reverse()
+ const hit=route.find(i=>g.board[i]),p=g.board[hit]
+ let blocked=false
+ if(p){
+  const f=g.players[p].flags
+  if(has(g,p,'battlefield_bunker')&&!f.shield){f.shield=blocked=true}
+  else{
+   put(g,hit,0)
+   if(has(g,p,'battlefield_counter'))f.counter=true
+  }
+ }
+ g.projectile={route,hit,blocked,seq:++g.version}
 }
