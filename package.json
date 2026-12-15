@@ -1,1 +1,17 @@
-{"name":"hansu-omok","version":"1.0.0","private":true,"type":"module","engines":{"node":">=22"},"scripts":{"test":"node --test","build":"node build.mjs","start":"node server.mjs"},"dependencies":{"ws":"^8.23.2"}}
+{
+  "name": "hansu-omok",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "build": "node build.mjs",
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.23.2"
+  }
+}

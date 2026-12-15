@@ -41,3 +41,7 @@ app.js, style.css, assets, template.html, build.mjs 구현. Chromium 정책상 f
 ## 10. 서버 권한 온라인 대전과 Windows 실행 지원 (기준 14c48b9)
 server.mjs, server/room.mjs, app.js, 배치 파일 4종 및 WINDOWS_SERVER.md 추가. WebSocket 실제 접속·오입력·버전·재접속·비공개 정보 테스트 포함 21건 통과. Linux에서만 실행, 터널 미개방.
 다음: 전체 기능 검증과 보정.
+
+## 11. 전체 규칙·브라우저 검증과 회귀 수정 (기준 4c90e0b)
+추가 수의 턴 시간 공유, 이동 후 금수, Esc 이후 필수 선택창 복귀 및 화면 갱신 개선. scripts/browser.py 방 코드 표시 대기 보정. Node 73건 통과, 별도 AI 25판 종료, Chromium 320·390·768·1440 및 두 세션 재접속·재대결 통과. game.js, app.js, style.css, tests, 배치와 빌드 서식 정리.
+다음: 도감, 배포, 압축 검증과 원격 확인.
