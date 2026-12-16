@@ -253,3 +253,70 @@ test('이동 시 원래 칸은 금수 판정에서 제외', () => {
   use(g, 'relocate', 0, 5)
   assert.equal(g.winner, 1)
 })
+
+test('사목은 첫 선택과 교체에서 제외하고 4·7라운드부터 허용', () => {
+  const g = create()
+  const others = Object.values(cards)
+    .filter(
+      (c) => !c.theme && !['four', 'opening', 'tower', 'tempo'].includes(c.id),
+    )
+    .map((c) => c.id)
+  for (const p of [1, 2]) {
+    g.round = 1
+    assert.deepEqual(offer(g, p, others).sort(), ['opening', 'tempo', 'tower'])
+    for (const round of [4, 7]) {
+      g.round = round
+      assert.ok(offer(g, p, [...others, 'tower']).includes('four'))
+    }
+  }
+})
+test('거울 호수는 한 줄의 양쪽 돌을 뒤집는다', () => {
+  const g = start('mirror')
+  g.board[15] = 1
+  g.board[29] = 2
+  use(g, 'mirror', 15)
+  assert.equal(g.board[15], 2)
+  assert.equal(g.board[29], 1)
+  assert.equal(remaining(g, 1, 'mirror'), 0)
+})
+test('자석은 빈칸으로만 당기고 양쪽 높이를 초기화한다', () => {
+  const g = start('magnet')
+  g.board[110] = 1
+  g.board[114] = 2
+  g.board[113] = 1
+  g.board[82] = 2
+  g.height[82] = 4
+  use(g, 'magnet', 112)
+  assert.deepEqual(
+    [110, 111, 113, 114, 82, 97].map((i) => g.board[i]),
+    [0, 1, 1, 2, 0, 2],
+  )
+  assert.deepEqual(g.height, {})
+})
+test('그림자 분신은 빈 대칭점에 복제한다', () => {
+  const g = start('shadow')
+  g.board[1] = 1
+  g.board[223] = 2
+  assert.ok(!act(g, { type: 'use', id: 'shadow', i: 1 }))
+  g.board[223] = 0
+  use(g, 'shadow', 1)
+  assert.equal(g.board[223], 1)
+  assert.equal(g.board[1], 1)
+})
+test('포위 탈출은 대각선을 포함해 한 번만 발동한다', () => {
+  const g = start('escape')
+  for (const i of [96, 128, 4, 6]) g.board[i] = 2
+  place(g, 112)
+  assert.equal(g.turn, 1)
+  place(g, 5)
+  assert.equal(g.turn, 2)
+})
+test('징검다리는 빈 곳 한 칸만 자동 연결한다', () => {
+  const g = start('bridge')
+  g.board[110] = 1
+  place(g, 112)
+  assert.equal(g.board[111], 1)
+  place(g, 0)
+  place(g, 114)
+  assert.equal(g.board[113], 0)
+})

@@ -292,7 +292,7 @@ h1 {
   position: absolute;
   background: #c6472d;
   color: #fff6df;
-  font: normal 0.182em/.83 ink;
+  font: normal 0.182em/0.83 ink;
   letter-spacing: 0;
   right: -0.55em;
   bottom: 18%;
@@ -1070,4 +1070,22 @@ canvas {
   .tag {
     margin-bottom: 12px;
   }
+}
+
+/* Keep search and close controls outside the scrolling list. */
+dialog.book[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+dialog.book > .between,
+dialog.book > input {
+  flex: none;
+}
+#catalog {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  margin-top: 8px;
+  padding-right: 4px;
 }

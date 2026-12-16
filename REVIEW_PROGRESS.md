@@ -52,3 +52,7 @@ server.mjs, server/room.mjs, app.js, 배치 파일 4종 및 WINDOWS_SERVER.md �
 - node build.mjs, node scripts/guide.mjs, python scripts/package.py 순으로 재생성합니다. Git 소스에서는 먼저 npm ci를 실행합니다. ZIP과 node_modules는 저장소에서 제외하며 단일 HTML 두 파일은 추적합니다.
 - 두 ZIP을 실제로 풀어 7개/58개 파일을 확인했습니다. 서버 패키지에서 재빌드 결과 일치, 73건 통과, HTTP 응답 일치를 확인했습니다.
 - 다음 작업은 필요 시 Windows 실기기와 공유 환경에서 확인하는 것입니다. 직접 외부 공유하지 않았습니다. 이 기록을 포함한 커밋 해시는 git log -1로 확인하세요. 각 단계는 로컬 work에서 원격 main으로 일반 푸시합니다.
+
+## 1.1.0 도감과 증강 업데이트 (기준 a38e07d)
+
+app.js와 style.css에서 도감 목록을 별도로 스크롤하고 game.js에서 사목 획득 시기를 조정했습니다. 일반 증강 5종을 추가하고 도감·배포본과 검사 코드를 갱신했습니다. Node 79건과 4개 화면 너비에서 중간·끝 닫기를 확인했습니다.

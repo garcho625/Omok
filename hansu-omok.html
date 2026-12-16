@@ -293,7 +293,7 @@ h1 {
   position: absolute;
   background: #c6472d;
   color: #fff6df;
-  font: normal 0.182em/.83 ink;
+  font: normal 0.182em/0.83 ink;
   letter-spacing: 0;
   right: -0.55em;
   bottom: 18%;
@@ -1072,6 +1072,24 @@ canvas {
     margin-bottom: 12px;
   }
 }
+
+/* Keep search and close controls outside the scrolling list. */
+dialog.book[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+dialog.book > .between,
+dialog.book > input {
+  flex: none;
+}
+#catalog {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  margin-top: 8px;
+  padding-right: 4px;
+}
 </style></head>
 <body><div id="sky"></div><div id="air"></div><header id="top"></header><main id="app"></main><dialog id="modal"></dialog><div id="toast" role="status"></div><script type="module">const icons={"users-round": [["path", {"d": "M18 21a8 8 0 0 0-16 0"}], ["circle", {"cx": "10", "cy": "8", "r": "5"}], ["path", {"d": "M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"}]], "bot": [["path", {"d": "M12 8V4H8"}], ["rect", {"width": "16", "height": "12", "x": "4", "y": "8", "rx": "2"}], ["path", {"d": "M2 14h2"}], ["path", {"d": "M20 14h2"}], ["path", {"d": "M15 13v2"}], ["path", {"d": "M9 13v2"}]], "eye": [["path", {"d": "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"}], ["circle", {"cx": "12", "cy": "12", "r": "3"}]], "globe": [["circle", {"cx": "12", "cy": "12", "r": "10"}], ["path", {"d": "M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"}], ["path", {"d": "M2 12h20"}]], "volume-2": [["path", {"d": "M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"}], ["path", {"d": "M16 9a5 5 0 0 1 0 6"}], ["path", {"d": "M19.364 18.364a9 9 0 0 0 0-12.728"}]], "volume-x": [["path", {"d": "M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z"}], ["path", {"d": "m16.5 14.5 5-5"}], ["path", {"d": "m16.5 9.5 5 5"}]], "settings": [["path", {"d": "M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"}], ["circle", {"cx": "12", "cy": "12", "r": "3"}]], "book-open": [["path", {"d": "M12 5v16"}], ["path", {"d": "M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"}]], "library-big": [["rect", {"width": "8", "height": "18", "x": "3", "y": "3", "rx": "1"}], ["path", {"d": "M7 3v18"}], ["path", {"d": "M20.4 18.9c.2.5-.1 1.1-.6 1.3l-1.9.7c-.5.2-1.1-.1-1.3-.6L11.1 5.1c-.2-.5.1-1.1.6-1.3l1.9-.7c.5-.2 1.1.1 1.3.6Z"}]], "arrow-right": [["path", {"d": "M5 12h14"}], ["path", {"d": "m12 5 7 7-7 7"}]], "arrow-left": [["path", {"d": "m12 19-7-7 7-7"}], ["path", {"d": "M19 12H5"}]], "chevron-right": [["path", {"d": "m9 18 6-6-6-6"}]], "x": [["path", {"d": "M18 6 6 18"}], ["path", {"d": "m6 6 12 12"}]], "check": [["path", {"d": "M20 6 9 17l-5-5"}]], "rotate-ccw": [["path", {"d": "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}], ["path", {"d": "M3 3v5h5"}]], "refresh-cw": [["path", {"d": "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"}], ["path", {"d": "M21 3v5h-5"}], ["path", {"d": "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"}], ["path", {"d": "M8 16H3v5"}]], "house": [["path", {"d": "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"}], ["path", {"d": "M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"}]], "pause": [["rect", {"x": "14", "y": "3", "width": "5", "height": "18", "rx": "1"}], ["rect", {"x": "5", "y": "3", "width": "5", "height": "18", "rx": "1"}]], "play": [["path", {"d": "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"}]], "undo-2": [["path", {"d": "M9 14 4 9l5-5"}], ["path", {"d": "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"}]], "timer": [["line", {"x1": "10", "x2": "14", "y1": "2", "y2": "2"}], ["line", {"x1": "12", "x2": "15", "y1": "14", "y2": "11"}], ["circle", {"cx": "12", "cy": "14", "r": "8"}]], "trophy": [["path", {"d": "M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"}], ["path", {"d": "M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"}], ["path", {"d": "M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"}], ["path", {"d": "M4 22h16"}], ["path", {"d": "M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"}], ["path", {"d": "M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"}]], "copy": [["rect", {"width": "14", "height": "14", "x": "8", "y": "8", "rx": "2", "ry": "2"}], ["path", {"d": "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]], "sparkles": [["path", {"d": "M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"}], ["path", {"d": "M20 2v4"}], ["path", {"d": "M22 4h-4"}], ["circle", {"cx": "4", "cy": "20", "r": "2"}]], "scroll-text": [["path", {"d": "M15 12h-5"}], ["path", {"d": "M15 8h-5"}], ["path", {"d": "M19 17V5a2 2 0 0 0-2-2H4"}], ["path", {"d": "M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"}]], "sun": [["circle", {"cx": "12", "cy": "12", "r": "4"}], ["path", {"d": "M12 2v2"}], ["path", {"d": "M12 20v2"}], ["path", {"d": "m4.93 4.93 1.41 1.41"}], ["path", {"d": "m17.66 17.66 1.41 1.41"}], ["path", {"d": "M2 12h2"}], ["path", {"d": "M20 12h2"}], ["path", {"d": "m6.34 17.66-1.41 1.41"}], ["path", {"d": "m19.07 4.93-1.41 1.41"}]], "user-round": [["circle", {"cx": "12", "cy": "8", "r": "5"}], ["path", {"d": "M20 21a8 8 0 0 0-16 0"}]], "swords": [["path", {"d": "m13 19 6-6"}], ["path", {"d": "M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5"}], ["path", {"d": "m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586"}], ["path", {"d": "m16 16 4 4"}], ["path", {"d": "m19 21 2-2"}], ["path", {"d": "m5 14 4 4"}], ["path", {"d": "m5 21-2-2"}], ["path", {"d": "M7.5 16.5 4 20"}]], "dices": [["rect", {"width": "12", "height": "12", "x": "2", "y": "10", "rx": "2", "ry": "2"}], ["path", {"d": "m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6"}], ["path", {"d": "M6 18h.01"}], ["path", {"d": "M10 14h.01"}], ["path", {"d": "M15 6h.01"}], ["path", {"d": "M18 9h.01"}]], "crown": [["path", {"d": "M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"}], ["path", {"d": "M5 21h14"}]]};
 export const cells = Array.from({ length: 225 }, (_, i) => i)
@@ -1188,7 +1206,7 @@ define([
     '사목',
     'Ⅳ',
     '지속',
-    '어느 방향이든 정확히 네 돌을 이으면 승리합니다.',
+    '4·7라운드 선택 한정. 어느 방향이든 정확히 네 돌을 이으면 승리합니다.',
   ],
   [
     'bomb',
@@ -1372,6 +1390,44 @@ define([
     '특수',
     '획득 이후 3라운드 연속 승리하면 전체 승리합니다.',
   ],
+  [
+    'mirror',
+    '거울 호수',
+    '⇋',
+    1,
+    '선택한 가로줄의 모든 돌을 좌우로 뒤집습니다.',
+    'row',
+  ],
+  [
+    'magnet',
+    '자석',
+    '⊹',
+    1,
+    '선택한 곳에서 상하좌우 두 칸 떨어진 양쪽 돌을 한 칸씩 끌어당깁니다. 이동할 칸이 비어 있어야 합니다.',
+    'magnet',
+  ],
+  [
+    'shadow',
+    '그림자 분신',
+    '◐',
+    1,
+    '내 돌을 선택하면 판 중앙을 기준으로 점대칭인 빈 합법 지점에 내 돌을 복제합니다.',
+    'shadow',
+  ],
+  [
+    'escape',
+    '포위 탈출',
+    '⤴',
+    '지속',
+    '상대 돌 두 개 사이에 직접 두면 한 수 더 둡니다. 대각선 포함, 라운드당 한 번.',
+  ],
+  [
+    'bridge',
+    '징검다리',
+    '⋯',
+    '지속',
+    '상하좌우로 내 돌과 한 칸을 비워 두면 사이의 빈 합법 지점 한 곳을 무작위로 채웁니다. 직접 착수 시 라운드당 한 번.',
+  ],
 ])
 export const sides = [1, 2],
   color = (p) => ['무승부', '흑돌', '백돌'][p]
@@ -1398,6 +1454,7 @@ export function offer(g, p, old = []) {
       !c.theme &&
       !has(g, p, c.id) &&
       !old.includes(c.id) &&
+      (c.id !== 'four' || [4, 7].includes(g.round)) &&
       (c.id !== 'fake_game' || (g.round === 7 && !has(g, 3 - p, c.id))) &&
       (c.id !== 'harvest' || g.round < 7),
   )
@@ -1678,6 +1735,33 @@ function damage(g, p, targets) {
     )
   }
 }
+const orthogonal = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+]
+function pairs(i) {
+  return orthogonal
+    .map((d) => [offset(i, d, 2), offset(i, d, 1)])
+    .filter(([a]) => valid(a))
+}
+function pulls(b, i) {
+  return pairs(i).filter(([a, before]) => b[a] && !b[before])
+}
+function enclosed(b, i, p) {
+  return dirs.some(
+    (d) => b[offset(i, d, 1)] === 3 - p && b[offset(i, d, -1)] === 3 - p,
+  )
+}
+function gaps(g, p, i) {
+  return pairs(i)
+    .filter(
+      ([a, j]) =>
+        g.board[a] === p && !forbidden(g.board, j, p, has(g, p, 'rulebreaker')),
+    )
+    .map(([, j]) => j)
+}
 function passive(g, p, i) {
   const u = g.players[p],
     first = u.count === 1
@@ -1685,6 +1769,14 @@ function passive(g, p, i) {
     if (has(g, p, id) && condition && !u.flags[id]) {
       g.extra++
       u.flags[id] = true
+    }
+  }
+  once('escape', enclosed(g.board, i, p))
+  if (has(g, p, 'bridge') && !u.flags.bridge) {
+    const gap = random(gaps(g, p, i))
+    if (valid(gap)) {
+      put(g, gap, p)
+      u.flags.bridge = true
     }
   }
   once('summer_surf', distance(i, 112) === 6)
@@ -1736,6 +1828,10 @@ function passive(g, p, i) {
 export function area(id, i) {
   if (!valid(i)) return []
   switch (cards[id]?.target) {
+    case 'magnet':
+      return pairs(i).flat()
+    case 'shadow':
+      return [i, 224 - i]
     case 'row':
       return cells.filter((j) => y(j) === y(i))
     case 'rotate':
@@ -1770,6 +1866,11 @@ export function targetOK(g, id, i, j) {
     b = g.board
   if (!t) return true
   if (!valid(i)) return false
+  if (id === 'mirror')
+    return area(id, i).some((k) => b[k] !== b[k + 14 - 2 * x(k)])
+  if (t === 'magnet') return pulls(b, i).length > 0
+  if (t === 'shadow')
+    return b[i] === p && !forbidden(b, 224 - i, p, has(g, p, 'rulebreaker'))
   if (t === 'push') return b[i] === 3 - p && x(i) < 14 && !b[i + 1]
   if (t === 'own')
     return (
@@ -1806,6 +1907,19 @@ function use(g, a, p) {
       break
     case 'triple':
       g.extra += 2
+      break
+    case 'mirror':
+      rotate(g, list, (k) => k + 14 - 2 * x(k))
+      break
+    case 'magnet':
+      for (const [from, to] of pulls(g.board, i)) {
+        put(g, to, g.board[from])
+        put(g, from, 0)
+      }
+      g.height = {}
+      break
+    case 'shadow':
+      put(g, 224 - i, p)
       break
     case 'summer_tide':
       rotate(g, list, (k) => pos(x(k), (y(k) + 2) % 15))
@@ -2291,10 +2405,13 @@ function tactic(g, p, id, enemy) {
     let best = -Infinity
     for (const k of cells)
       if (targetOK(g, id, k)) {
-        const score = area(id, k).reduce(
-          (sum, l) => sum + (b[l] === p ? -1 : b[l] ? 1 : 0),
-          0,
-        )
+        const score =
+          id === 'shadow'
+            ? evaluate(g, 224 - k, p, true)
+            : area(id, k).reduce(
+                (sum, l) => sum + (b[l] === p ? -1 : b[l] ? 1 : 0),
+                0,
+              )
         if (score > best) {
           best = score
           i = k
@@ -2400,6 +2517,10 @@ export function ai(g, level = 5) {
         if (has(g, 3 - p, id))
           defense += progress(g, 3 - p, id)[0] === points.length - 1 ? 1e9 : 250
       }
+    if (has(g, p, 'escape') && !u.flags.escape && enclosed(g.board, i, p))
+      attack += 2200
+    if (has(g, p, 'bridge') && !u.flags.bridge && gaps(g, p, i).length)
+      attack += 1800
     const value =
       attack + defense * 0.88 - distance(i, 112) * 3 + Math.random() * 2
     if (value > score) {
@@ -2710,11 +2831,12 @@ function detail(c) {
 function catalog() {
   show(
     'book',
-    '증강 도감 · 50종',
+    '증강 도감 · ' + Object.keys(cards).length + '종',
     '<input id="search" placeholder="증강 이름 또는 효과 검색" aria-label="증강 검색"><section id="catalog"></section>',
     true,
     true,
   )
+  modal.classList.add('book')
   const update = () =>
     ($('#catalog').innerHTML = arr(['', ...themeKeys], (t) => {
       const list = Object.values(cards).filter(

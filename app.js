@@ -310,11 +310,12 @@ function detail(c) {
 function catalog() {
   show(
     'book',
-    '증강 도감 · 50종',
+    '증강 도감 · ' + Object.keys(cards).length + '종',
     '<input id="search" placeholder="증강 이름 또는 효과 검색" aria-label="증강 검색"><section id="catalog"></section>',
     true,
     true,
   )
+  modal.classList.add('book')
   const update = () =>
     ($('#catalog').innerHTML = arr(['', ...themeKeys], (t) => {
       const list = Object.values(cards).filter(

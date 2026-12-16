@@ -112,7 +112,7 @@ define([
     '사목',
     'Ⅳ',
     '지속',
-    '어느 방향이든 정확히 네 돌을 이으면 승리합니다.',
+    '4·7라운드 선택 한정. 어느 방향이든 정확히 네 돌을 이으면 승리합니다.',
   ],
   [
     'bomb',
@@ -296,6 +296,44 @@ define([
     '특수',
     '획득 이후 3라운드 연속 승리하면 전체 승리합니다.',
   ],
+  [
+    'mirror',
+    '거울 호수',
+    '⇋',
+    1,
+    '선택한 가로줄의 모든 돌을 좌우로 뒤집습니다.',
+    'row',
+  ],
+  [
+    'magnet',
+    '자석',
+    '⊹',
+    1,
+    '선택한 곳에서 상하좌우 두 칸 떨어진 양쪽 돌을 한 칸씩 끌어당깁니다. 이동할 칸이 비어 있어야 합니다.',
+    'magnet',
+  ],
+  [
+    'shadow',
+    '그림자 분신',
+    '◐',
+    1,
+    '내 돌을 선택하면 판 중앙을 기준으로 점대칭인 빈 합법 지점에 내 돌을 복제합니다.',
+    'shadow',
+  ],
+  [
+    'escape',
+    '포위 탈출',
+    '⤴',
+    '지속',
+    '상대 돌 두 개 사이에 직접 두면 한 수 더 둡니다. 대각선 포함, 라운드당 한 번.',
+  ],
+  [
+    'bridge',
+    '징검다리',
+    '⋯',
+    '지속',
+    '상하좌우로 내 돌과 한 칸을 비워 두면 사이의 빈 합법 지점 한 곳을 무작위로 채웁니다. 직접 착수 시 라운드당 한 번.',
+  ],
 ])
 export const sides = [1, 2],
   color = (p) => ['무승부', '흑돌', '백돌'][p]
@@ -322,6 +360,7 @@ export function offer(g, p, old = []) {
       !c.theme &&
       !has(g, p, c.id) &&
       !old.includes(c.id) &&
+      (c.id !== 'four' || [4, 7].includes(g.round)) &&
       (c.id !== 'fake_game' || (g.round === 7 && !has(g, 3 - p, c.id))) &&
       (c.id !== 'harvest' || g.round < 7),
   )
@@ -602,6 +641,33 @@ function damage(g, p, targets) {
     )
   }
 }
+const orthogonal = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+]
+function pairs(i) {
+  return orthogonal
+    .map((d) => [offset(i, d, 2), offset(i, d, 1)])
+    .filter(([a]) => valid(a))
+}
+function pulls(b, i) {
+  return pairs(i).filter(([a, before]) => b[a] && !b[before])
+}
+function enclosed(b, i, p) {
+  return dirs.some(
+    (d) => b[offset(i, d, 1)] === 3 - p && b[offset(i, d, -1)] === 3 - p,
+  )
+}
+function gaps(g, p, i) {
+  return pairs(i)
+    .filter(
+      ([a, j]) =>
+        g.board[a] === p && !forbidden(g.board, j, p, has(g, p, 'rulebreaker')),
+    )
+    .map(([, j]) => j)
+}
 function passive(g, p, i) {
   const u = g.players[p],
     first = u.count === 1
@@ -609,6 +675,14 @@ function passive(g, p, i) {
     if (has(g, p, id) && condition && !u.flags[id]) {
       g.extra++
       u.flags[id] = true
+    }
+  }
+  once('escape', enclosed(g.board, i, p))
+  if (has(g, p, 'bridge') && !u.flags.bridge) {
+    const gap = random(gaps(g, p, i))
+    if (valid(gap)) {
+      put(g, gap, p)
+      u.flags.bridge = true
     }
   }
   once('summer_surf', distance(i, 112) === 6)
@@ -660,6 +734,10 @@ function passive(g, p, i) {
 export function area(id, i) {
   if (!valid(i)) return []
   switch (cards[id]?.target) {
+    case 'magnet':
+      return pairs(i).flat()
+    case 'shadow':
+      return [i, 224 - i]
     case 'row':
       return cells.filter((j) => y(j) === y(i))
     case 'rotate':
@@ -694,6 +772,11 @@ export function targetOK(g, id, i, j) {
     b = g.board
   if (!t) return true
   if (!valid(i)) return false
+  if (id === 'mirror')
+    return area(id, i).some((k) => b[k] !== b[k + 14 - 2 * x(k)])
+  if (t === 'magnet') return pulls(b, i).length > 0
+  if (t === 'shadow')
+    return b[i] === p && !forbidden(b, 224 - i, p, has(g, p, 'rulebreaker'))
   if (t === 'push') return b[i] === 3 - p && x(i) < 14 && !b[i + 1]
   if (t === 'own')
     return (
@@ -730,6 +813,19 @@ function use(g, a, p) {
       break
     case 'triple':
       g.extra += 2
+      break
+    case 'mirror':
+      rotate(g, list, (k) => k + 14 - 2 * x(k))
+      break
+    case 'magnet':
+      for (const [from, to] of pulls(g.board, i)) {
+        put(g, to, g.board[from])
+        put(g, from, 0)
+      }
+      g.height = {}
+      break
+    case 'shadow':
+      put(g, 224 - i, p)
       break
     case 'summer_tide':
       rotate(g, list, (k) => pos(x(k), (y(k) + 2) % 15))
@@ -1215,10 +1311,13 @@ function tactic(g, p, id, enemy) {
     let best = -Infinity
     for (const k of cells)
       if (targetOK(g, id, k)) {
-        const score = area(id, k).reduce(
-          (sum, l) => sum + (b[l] === p ? -1 : b[l] ? 1 : 0),
-          0,
-        )
+        const score =
+          id === 'shadow'
+            ? evaluate(g, 224 - k, p, true)
+            : area(id, k).reduce(
+                (sum, l) => sum + (b[l] === p ? -1 : b[l] ? 1 : 0),
+                0,
+              )
         if (score > best) {
           best = score
           i = k
@@ -1324,6 +1423,10 @@ export function ai(g, level = 5) {
         if (has(g, 3 - p, id))
           defense += progress(g, 3 - p, id)[0] === points.length - 1 ? 1e9 : 250
       }
+    if (has(g, p, 'escape') && !u.flags.escape && enclosed(g.board, i, p))
+      attack += 2200
+    if (has(g, p, 'bridge') && !u.flags.bridge && gaps(g, p, i).length)
+      attack += 1800
     const value =
       attack + defense * 0.88 - distance(i, 112) * 3 + Math.random() * 2
     if (value > score) {

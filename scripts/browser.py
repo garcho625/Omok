@@ -35,7 +35,11 @@ with sync_playwright() as pw:
         p=page(width,height)
         fit(p)
         click(p,"book")
-        expect(p.locator('#catalog article')).to_have_count(50)
+        expect(p.locator('#catalog article')).to_have_count(55)
+        for part in [0.5,1]:
+            p.locator('#catalog').evaluate('(el,n)=>el.scrollTop=el.scrollHeight*n',part)
+            assert p.locator('#catalog').evaluate('el=>el.scrollTop>0')
+            expect(p.locator('dialog [data-cmd=close]')).to_be_in_viewport()
         fit(p)
         click(p,'close')
         click(p,'settings')

@@ -76,8 +76,8 @@ test('가짜 게임 동점 후 획득자 패배', () => {
   assert.equal(g.phase, 'end')
 })
 import { strike, cards, themes } from '../game.js'
-test('50종과 테마 교체', () => {
-  assert.equal(Object.keys(cards).length, 50)
+test('55종과 테마 교체', () => {
+  assert.equal(Object.keys(cards).length, 55)
   for (const t in themes) {
     const g = create(t)
     assert.equal(cards[g.players[1].gift].theme, t)
