@@ -101,16 +101,17 @@ test('환경 투사체 방어와 반격', () => {
   assert.ok(g.players[2].flags.counter)
 })
 import { ai, difficulty } from '../game.js'
-test('조준 시간 보존과 시간패', () => {
+test('조준 시간 차감과 시간패', () => {
   const g = game('remove')
   tick(g, 6000)
   act(g, { type: 'aim', id: 'remove' })
-  tick(g, 5000)
-  assert.equal(g.time, 4000)
-  assert.equal(g.players[1].clock, 289000)
-  act(g, { type: 'cancel' })
+  tick(g, 2000)
+  assert.equal(g.time, 2000)
+  assert.equal(g.players[1].clock, 292000)
   g.extra = 2
-  tick(g, 4000)
+  tick(g, 2000)
+  assert.equal(g.aim, '')
+  assert.equal(remaining(g, 1, 'remove'), 1)
   assert.equal(g.turn, 2)
   assert.equal(g.extra, 0)
   g.players[2].clock = 100

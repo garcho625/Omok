@@ -24,7 +24,7 @@ export function line(b, i, p, d) {
   return result
 }
 // A threat is counted once per axis. The center is the hypothetical stone.
-export function forbidden(b, i, p, free = false) {
+export function forbidden(b, i, p, free = false, hasCard = () => false) {
   if (!valid(i) || b[i]) return '빈 교차점을 선택하세요'
   if (free) return ''
   let three = 0,
@@ -33,7 +33,7 @@ export function forbidden(b, i, p, free = false) {
   for (const d of dirs) {
     const n = line(b, i, p, d).length
     if (n > 5) return '장목 금지'
-    if (n === 5) win = true
+    if (n === 5 || (n === 4 && fourWins(d, hasCard))) win = true
     let s = ''
     for (let k = -5; k <= 5; k++) {
       const v = b[offset(i, d, k)]
@@ -66,13 +66,15 @@ export function forbidden(b, i, p, free = false) {
   }
   return win ? '' : four >= 2 ? '4×4 금지' : three >= 2 ? '3×3 금지' : ''
 }
+const fourWins = ([dx, dy], owns) =>
+  owns('four') || (dx !== 0 && dy !== 0 && owns('diagonal'))
 export function winning(b, i, p, has = () => false) {
-  for (const [k, d] of dirs.entries()) {
+  for (const d of dirs) {
     const path = line(b, i, p, d)
     if (
       path.length === 5 ||
       (path.length > 5 && has('rulebreaker')) ||
-      (path.length === 4 && (has('four') || (k >= 2 && has('diagonal'))))
+      (path.length === 4 && fourWins(d, has))
     )
       return path
   }
@@ -88,7 +90,7 @@ define([
     '돌탑',
     '♜',
     '시작',
-    '첫 수 전 결정. 내 돌에 5층을 쌓으면 승리합니다. 일반·사목·대각선 승리 불가. 이동 효과는 양쪽 높이를 초기화합니다.',
+    '첫 수 전 결정. 내 돌에 5층을 쌓으면 승리합니다. 일반·사목·대각선 승리 불가. 쌓을 때 패시브 미발동. 이동·물리 효과로 양쪽 모든 탑이 2층씩 낮아집니다(최소 1층).',
   ],
   [
     'double',
@@ -102,17 +104,17 @@ define([
     'convert',
     '전향',
     '◑',
-    1,
+    '격회',
     '상대 돌 하나를 내 돌로 바꾸고 높이를 초기화합니다.',
     'enemy',
   ],
-  ['relocate', '돌 이동', '↗', 2, '내 돌 하나를 빈자리로 옮깁니다.', 'move'],
+  ['relocate', '돌 이동', '↗', 1, '내 돌 하나를 빈자리로 옮깁니다.', 'move'],
   [
     'four',
     '사목',
     'Ⅳ',
     '지속',
-    '4·7라운드 선택 한정. 어느 방향이든 정확히 네 돌을 이으면 승리합니다.',
+    '7라운드 선택 한정. 어느 방향이든 정확히 네 돌을 이으면 승리합니다.',
   ],
   [
     'bomb',
@@ -128,7 +130,7 @@ define([
     '대각선 특화',
     '⤢',
     '지속',
-    '대각선으로 정확히 네 돌을 이으면 승리합니다.',
+    '4·7라운드 선택 한정. 대각선으로 정확히 네 돌을 이으면 승리합니다.',
   ],
   [
     'row',
@@ -149,7 +151,7 @@ define([
     'flick',
     '알까기',
     '➶',
-    '한번',
+    '격회',
     '내 돌에서 발사할 방향으로 끌어 놓으세요. 멀리 끌수록 강해집니다.',
     'flick',
   ],
@@ -189,7 +191,7 @@ define([
     '재충전',
     'ϟ',
     '지속',
-    '라운드 횟수형 증강마다 1회 추가합니다. 돌탑·두 번의 기회·폭풍의 세수·알까기 제외.',
+    '4·7라운드에 라운드 횟수형 증강(테마 포함)을 보유해야 등장합니다. 해당 증강마다 매 라운드 1회 추가합니다. 격회·게임 중 1회 제외.',
   ],
   [
     'rulebreaker',
@@ -217,7 +219,7 @@ define([
     '박자',
     '♫',
     '지속',
-    '라운드 내 매 6번째 직접 착수 직후 한 번 더 둡니다.',
+    '라운드 내 매 8번째 직접 착수 직후 한 번 더 둡니다.',
   ],
   [
     'twin',
@@ -231,7 +233,7 @@ define([
     '복수',
     '♨',
     '지속',
-    '직전 라운드 패배 시 첫 착수에 추가 1수를 얻습니다.',
+    '직전 라운드에 졌다면 첫 착수에 1수, 2연패 이상이면 2수를 더 둡니다.',
   ],
   [
     'outposts',
@@ -273,14 +275,14 @@ define([
     '네 귀퉁이',
     '⛶',
     '특수',
-    '네 모서리를 모두 점령하면 즉시 전체 승리합니다.',
+    '네 모서리를 모두 점령하면 즉시 전체 승리합니다. 등장 가중치 0.35.',
   ],
   [
     'stars',
     '별의 계승자',
     '★',
     '특수',
-    '화점 5개를 모두 차지하면 전체 승리합니다. 등장 가중치 0.08.',
+    '화점 5개를 모두 차지하면 전체 승리합니다. 등장 가중치 0.25.',
   ],
   [
     'harvest',
@@ -294,7 +296,7 @@ define([
     '연승 특수승리',
     '♕',
     '특수',
-    '획득 이후 3라운드 연속 승리하면 전체 승리합니다.',
+    '4·7라운드 선택 한정. 획득 이후 3라운드 연속 승리하면 전체 승리합니다.',
   ],
   [
     'mirror',
@@ -309,7 +311,7 @@ define([
     '자석',
     '⊹',
     1,
-    '선택한 곳에서 상하좌우 두 칸 떨어진 양쪽 돌을 한 칸씩 끌어당깁니다. 이동할 칸이 비어 있어야 합니다.',
+    '선택한 곳에서 대각선 포함 8방향으로 두 칸 떨어진 양쪽 돌을 한 칸씩 끌어당깁니다. 이동할 칸이 비어 있어야 합니다.',
     'magnet',
   ],
   [
@@ -341,7 +343,7 @@ const random = (list) => list[Math.floor(Math.random() * list.length)]
 export const has = (g, p, id) =>
   Object.hasOwn(g.players[p].owned, id) || g.players[p].gift === id
 function player() {
-  return { owned: {}, score: 0, run: 0, chain: 0, kills: 0 }
+  return { owned: {}, block: {}, losses: 0, score: 0, run: 0, chain: 0, kills: 0 }
 }
 export function create(theme = 'summer') {
   const g = {
@@ -349,24 +351,31 @@ export function create(theme = 'summer') {
     round: 0,
     players: [null, player(), player()],
     version: 0,
-    previous: 0,
   }
   begin(g)
   return g
 }
+const weights = { corners: 0.35, stars: 0.25 }
 export function offer(g, p, old = []) {
+  const late = [4, 7].includes(g.round)
+  const u = g.players[p]
+  const rechargeable = [...Object.keys(u.owned), u.gift].some(
+    (id) => typeof cards[id]?.limit === 'number',
+  )
   const pool = Object.values(cards).filter(
     (c) =>
       !c.theme &&
       !has(g, p, c.id) &&
       !old.includes(c.id) &&
-      (c.id !== 'four' || [4, 7].includes(g.round)) &&
+      (c.id !== 'four' || g.round === 7) &&
+      (!['diagonal', 'streak'].includes(c.id) || late) &&
+      (c.id !== 'recharge' || (late && rechargeable)) &&
       (c.id !== 'fake_game' || (g.round === 7 && !has(g, 3 - p, c.id))) &&
       (c.id !== 'harvest' || g.round < 7),
   )
   const result = []
+  const weight = (c) => weights[c.id] ?? 1
   for (let j = 0; j < 3; j++) {
-    const weight = (c) => (c.id === 'stars' ? 0.08 : 1)
     let n = Math.random() * pool.reduce((s, c) => s + weight(c), 0)
     result.push(
       pool.splice(
@@ -394,7 +403,7 @@ function begin(g) {
     shot: null,
     fx: null,
     time: 10000,
-    weather: 30000,
+    weather: 20000,
     queue: [],
     options: [],
     moves: 0,
@@ -410,8 +419,10 @@ function begin(g) {
   }
   if ([1, 4, 7].includes(g.round)) {
     g.phase = 'draft'
-    g.turn = 1
-    g.options = offer(g, 1)
+    const whiteBehind = g.players[2].score < g.players[1].score
+    g.draftFirst = g.round === 4 || (g.round === 7 && whiteBehind) ? 2 : 1
+    g.turn = g.draftFirst
+    g.options = offer(g, g.turn)
     g.rolled = false
   } else prepare(g)
 }
@@ -427,9 +438,9 @@ export function finish(g, p, reason, whole = false) {
   g.aim = ''
   g.shot = null
   if (!whole) {
-    g.previous = p
     for (const s of sides) {
       const u = g.players[s]
+      u.losses = p === 3 - s ? u.losses + 1 : 0
       u.run = p === s ? u.run + 1 : 0
       u.chain = p === s && has(g, s, 'streak') ? u.chain + 1 : 0
     }
@@ -456,10 +467,14 @@ function pass(g) {
   g.aim = ''
   g.time = 10000
 }
+export const placementError = (g, i, p = g.turn, board = g.board) =>
+  forbidden(board, i, p, has(g, p, 'rulebreaker'), (id) =>
+    !g.players[p].tower && has(g, p, id),
+  )
 export const legal = (g, i, p = g.turn) =>
   valid(i) &&
   ((g.players[p].tower && g.board[i] === p) ||
-    !forbidden(g.board, i, p, has(g, p, 'rulebreaker')))
+    !placementError(g, i, p))
 export function progress(g, p, id) {
   const u = g.players[p]
   if (id === 'harvest') return [u.kills, 10]
@@ -519,9 +534,9 @@ function step(g, a, p) {
       g.options = []
       return true
     }
-    if (p === 1) {
-      g.turn = 2
-      g.options = offer(g, 2)
+    if (p === g.draftFirst) {
+      g.turn = 3 - p
+      g.options = offer(g, g.turn)
       g.rolled = false
     } else prepare(g)
     return true
@@ -573,12 +588,13 @@ function step(g, a, p) {
   }
   if (type === 'use' && (!g.aim || g.aim === id)) return use(g, a, p)
   if (g.aim || type !== 'place' || !legal(g, i)) return false
-  if (g.board[i]) g.height[i] = (g.height[i] || 1) + 1
+  const stacking = !!g.board[i]
+  if (stacking) g.height[i] = (g.height[i] || 1) + 1
   g.board[i] = p
   g.last = i
   g.moves++
   u.count++
-  passive(g, p, i)
+  if (!stacking) passive(g, p, i)
   if (!judge(g, p)) {
     if (g.extra > 0) g.extra--
     else pass(g)
@@ -590,13 +606,14 @@ export function act(g, a, p = g.turn) {
   g.version++
   return true
 }
+const roundBlock = (g, u, id) => Math.floor((g.round - u.owned[id]) / 2)
 export function remaining(g, p, id) {
   if (typeof id !== 'string' || !Object.hasOwn(cards, id) || !has(g, p, id))
     return 0
   const u = g.players[p],
     limit = cards[id].limit
   if (limit === '격회')
-    return u.doubleBlock === Math.floor((g.round - u.owned[id]) / 2) ? 0 : 1
+    return u.block[id] === roundBlock(g, u, id) ? 0 : 1
   if (limit === '한번') return u[id] ? 0 : 1
   return typeof limit === 'number'
     ? limit + Number(has(g, p, 'recharge')) - (u.used[id] || 0)
@@ -604,7 +621,7 @@ export function remaining(g, p, id) {
 }
 function spend(g, p, id) {
   const u = g.players[p]
-  if (id === 'double') u.doubleBlock = Math.floor((g.round - u.owned[id]) / 2)
+  if (cards[id].limit === '격회') u.block[id] = roundBlock(g, u, id)
   else if (cards[id].limit === '한번') u[id] = true
   else u.used[id] = (u.used[id] || 0) + 1
 }
@@ -614,20 +631,25 @@ function put(g, i, p) {
   if (i === g.last) g.last = -1
 }
 function bonus(g, p, places) {
-  const i = random(
-    places.filter((j) => !forbidden(g.board, j, p, has(g, p, 'rulebreaker'))),
-  )
+  const i = random(places.filter((j) => !placementError(g, j, p)))
   if (valid(i)) put(g, i, p)
 }
-function damage(g, p, targets) {
-  const f = g.players[3 - p].flags
-  if (has(g, 3 - p, 'winter_armor') && !f.armor) {
-    const protect = targets.find((i) => g.board[i] === 3 - p)
-    if (valid(protect)) {
-      targets = targets.filter((i) => i !== protect)
-      f.armor = true
-    }
+function protectedStone(g, owner, removal = false) {
+  const flags = g.players[owner].flags
+  if (has(g, owner, 'winter_armor') && !flags.armor) {
+    flags.armor = true
+    return true
   }
+  if (removal && has(g, owner, 'battlefield_bunker') && !flags.bunker) {
+    flags.bunker = true
+    return true
+  }
+  return false
+}
+function damage(g, p, targets) {
+  const protect = targets.find((i) => g.board[i] === 3 - p)
+  if (valid(protect) && protectedStone(g, 3 - p, true))
+    targets = targets.filter((i) => i !== protect)
   const victims = targets.filter((j) => g.board[j] === 3 - p)
   for (const i of targets) put(g, i, 0)
   if (has(g, p, 'harvest')) g.players[p].kills += victims.length
@@ -647,8 +669,9 @@ const orthogonal = [
   [0, 1],
   [0, -1],
 ]
-function pairs(i) {
-  return orthogonal
+const compass = [...orthogonal, [1, 1], [1, -1], [-1, 1], [-1, -1]]
+function pairs(i, directions = compass) {
+  return directions
     .map((d) => [offset(i, d, 2), offset(i, d, 1)])
     .filter(([a]) => valid(a))
 }
@@ -661,10 +684,10 @@ function enclosed(b, i, p) {
   )
 }
 function gaps(g, p, i) {
-  return pairs(i)
+  return pairs(i, orthogonal)
     .filter(
       ([a, j]) =>
-        g.board[a] === p && !forbidden(g.board, j, p, has(g, p, 'rulebreaker')),
+        g.board[a] === p && !placementError(g, j, p),
     )
     .map(([, j]) => j)
 }
@@ -695,10 +718,10 @@ function passive(g, p, i) {
     g.extra++
     u.flags.counter = false
   }
-  if (has(g, p, 'night_nocturnal') && [5, 10].includes(u.count)) g.extra++
-  if (has(g, p, 'night_starlight') && u.count === 3) bonus(g, p, stars)
+  if (has(g, p, 'night_nocturnal') && u.count === 6) g.extra++
+  if (has(g, p, 'night_starlight') && u.count === 2) bonus(g, p, stars)
   if (has(g, p, 'autumn_golden') && u.count === 4) bonus(g, p, corners)
-  if (has(g, p, 'spring_sprout') && u.count === 2)
+  if (has(g, p, 'spring_sprout') && [2, 5].includes(u.count))
     bonus(
       g,
       p,
@@ -706,13 +729,13 @@ function passive(g, p, i) {
     )
   once('pioneer', distance(i, 112) === 7)
   once('opening', first)
-  once('revenge', first && g.previous === 3 - p)
+  if (first && has(g, p, 'revenge')) g.extra += Math.min(2, u.losses)
   once('center_bonus', i === 112)
   once(
     'diagonal_master',
     dirs.slice(2).some((d) => line(g.board, i, p, d).length >= 3),
   )
-  if (has(g, p, 'tempo') && u.count % 6 === 0) g.extra++
+  if (has(g, p, 'tempo') && u.count % 8 === 0) g.extra++
   if (first && has(g, p, 'twin')) bonus(g, p, [224 - i])
   if (first && has(g, p, 'outposts'))
     bonus(
@@ -760,10 +783,19 @@ export function area(id, i) {
       return [i]
   }
 }
+// Keys are original positions. A missing destination means the stone left the board.
+function lowerTowers(g, destination) {
+  const next = {}
+  for (const [key, height] of Object.entries(g.height)) {
+    const to = destination(Number(key))
+    if (valid(to) && height > 3) next[to] = height - 2
+  }
+  g.height = next
+}
 function rotate(g, list, to) {
   const b = g.board.slice()
   for (const i of list) g.board[to(i)] = b[i]
-  g.height = {}
+  lowerTowers(g, (i) => (list.includes(i) ? to(i) : i))
   g.last = -1
 }
 export function targetOK(g, id, i, j) {
@@ -776,14 +808,14 @@ export function targetOK(g, id, i, j) {
     return area(id, i).some((k) => b[k] !== b[k + 14 - 2 * x(k)])
   if (t === 'magnet') return pulls(b, i).length > 0
   if (t === 'shadow')
-    return b[i] === p && !forbidden(b, 224 - i, p, has(g, p, 'rulebreaker'))
+    return b[i] === p && !placementError(g, 224 - i, p, b)
   if (t === 'push') return b[i] === 3 - p && x(i) < 14 && !b[i + 1]
   if (t === 'own')
     return (
       b[i] === p &&
       cells.some(
         (k) =>
-          distance(k, i) === 1 && !forbidden(b, k, p, has(g, p, 'rulebreaker')),
+          distance(k, i) === 1 && !placementError(g, k, p, b),
       )
     )
   if (t === 'petals') return area(id, i).some((k) => b[k] === 3 - p)
@@ -792,7 +824,7 @@ export function targetOK(g, id, i, j) {
     if (b[i] !== p || !valid(j) || b[j]) return false
     const after = b.slice()
     after[i] = 0
-    return !forbidden(after, j, p, has(g, p, 'rulebreaker'))
+    return !placementError(g, j, p, after)
   }
   if (t === 'swap') return b[i] === p && valid(j) && b[j] === 3 - p
   if (t === 'flick') return b[i] === p
@@ -817,13 +849,16 @@ function use(g, a, p) {
     case 'mirror':
       rotate(g, list, (k) => k + 14 - 2 * x(k))
       break
-    case 'magnet':
-      for (const [from, to] of pulls(g.board, i)) {
-        put(g, to, g.board[from])
-        put(g, from, 0)
+    case 'magnet': {
+      const moves = new Map(pulls(g.board, i))
+      lowerTowers(g, (k) => moves.get(k) ?? k)
+      for (const [from, to] of moves) {
+        g.board[to] = g.board[from]
+        g.board[from] = 0
       }
-      g.height = {}
+      g.last = -1
       break
+    }
     case 'shadow':
       put(g, 224 - i, p)
       break
@@ -831,6 +866,7 @@ function use(g, a, p) {
       rotate(g, list, (k) => pos(x(k), (y(k) + 2) % 15))
       break
     case 'summer_breeze':
+      if (protectedStone(g, 3 - p)) break
       rotate(g, [i, i + 1], (k) => (k === i ? i + 1 : i))
       break
     case 'spring_bloom':
@@ -861,7 +897,7 @@ function use(g, a, p) {
       damage(g, p, list)
       break
     case 'convert':
-      put(g, i, p)
+      if (!protectedStone(g, 3 - p)) put(g, i, p)
       break
     case 'swap':
     case 'relocate':
@@ -948,6 +984,7 @@ export function simulate(board, shot, record = false) {
     })
     if (record && t % 3 === 0) frames.push(live.map((s) => [s.a, s.b, s.p]))
   }
+  const destinations = []
   const result = cells.map(() => 0)
   for (const s of live) {
     let best = Infinity,
@@ -960,9 +997,10 @@ export function simulate(board, shot, record = false) {
           index = i
         }
       }
+    destinations[s.i] = index
     result[index] = s.p
   }
-  return { frames, result, lost }
+  return { frames, result, lost, destinations }
 }
 function launch(g, a) {
   const { i, dx, dy } = a,
@@ -987,10 +1025,10 @@ function launch(g, a) {
   return true
 }
 function settle(g) {
-  const { lost, result } = simulate(g.board, g.shot)
+  const { lost, result, destinations } = simulate(g.board, g.shot)
   const p = g.turn
   g.shot = null
-  g.height = {}
+  lowerTowers(g, (i) => destinations[i])
   g.last = -1
   const old = g.board
   g.board = result
@@ -1019,7 +1057,7 @@ export function tick(g, ms) {
     const u = g.players[g.turn],
       normal = g.phase === 'play',
       battle = normal && g.theme === 'battlefield'
-    const counting = normal && !g.shot && !g.aim
+    const counting = normal && !g.shot
     const dt = Math.min(
       ms,
       normal ? u.clock : Infinity,
@@ -1043,7 +1081,7 @@ export function tick(g, ms) {
     if (g.phase !== 'play') break
     if (battle && !g.shot && g.weather <= 0) {
       strike(g)
-      g.weather = 30000
+      g.weather = 20000
     }
     if (g.time <= 0) {
       pass(g)
@@ -1117,7 +1155,7 @@ define([
     '새싹',
     '♧',
     '지속',
-    '두 번째 직접 착수 때 주변 빈 합법 위치 하나에 내 돌이 돋아납니다.',
+    '2번째와 5번째 직접 착수 때마다 주변 빈 합법 위치 하나에 내 돌이 돋아납니다.',
   ],
   [
     'spring_petals',
@@ -1173,7 +1211,7 @@ define([
     '얼음 갑옷',
     '◇',
     '지속',
-    '라운드마다 상대의 첫 직접 제거 효과로부터 내 돌 하나를 보호합니다. 물리·전향 제외.',
+    '라운드마다 상대의 직접 제거·전향·바닷바람 중 첫 효과에서 내 돌 하나를 보호합니다. 상대의 사용 횟수는 차감됩니다. 물리 효과 제외.',
   ],
 ], 'winter')
 define([
@@ -1190,14 +1228,14 @@ define([
     '별빛',
     '✧',
     '지속',
-    '세 번째 직접 착수 때 빈 화점 중 합법 위치 하나를 차지합니다.',
+    '두 번째 직접 착수 때 빈 화점 중 합법 위치 하나를 차지합니다.',
   ],
   [
     'night_nocturnal',
     '야행성',
     '☾',
     '지속',
-    '라운드의 내 5번째, 10번째 직접 착수에 한 번씩 더 둡니다.',
+    '라운드의 내 6번째 직접 착수에 한 번 더 둡니다.',
   ],
 ], 'night')
 define([
@@ -1214,7 +1252,7 @@ define([
     '방공호',
     '⬡',
     '지속',
-    '라운드마다 내 돌이 받을 첫 환경 피해를 방어합니다.',
+    '라운드마다 첫 환경 피해와 상대의 첫 직접 제거를 각각 한 번 막습니다. 한 번에 내 돌 하나를 보호합니다.',
   ],
   [
     'battlefield_counter',
@@ -1269,25 +1307,60 @@ export function aimVector(i, a, b) {
   return { dx: dx * scale, dy: dy * scale }
 }
 function aiShot(g, p) {
-  let best = -Infinity,
-    move
-  for (const i of cells)
-    if (g.board[i] === p)
-      for (const j of cells)
-        if (g.board[j] === 3 - p) {
-          const score = distance(j, 112) - distance(i, j) * 0.5
-          if (score > best) {
-            best = score
-            move = {
-              i,
-              ...aimVector(
-                i,
-                x(i) + 6 * (x(j) - x(i)),
-                y(i) + 6 * (y(j) - y(i)),
-              ),
-            }
+  const own = cells.filter((i) => g.board[i] === p)
+  const enemy = cells.filter((i) => g.board[i] === 3 - p)
+  // Ordinary flicks can involve a crowded board. Keep the original linear
+  // scan of pairs here and reserve physics previews for the ten-stone duel.
+  if (g.phase !== 'duel') {
+    let best = -Infinity, move
+    for (const i of own)
+      for (const j of enemy) {
+        const score = distance(j, 112) - distance(i, j) * 0.5
+        if (score > best) {
+          best = score
+          move = {
+            i,
+            ...aimVector(i, x(i) + 6 * (x(j) - x(i)), y(i) + 6 * (y(j) - y(i))),
           }
         }
+      }
+    return move
+  }
+
+  const candidates = []
+  for (const i of own)
+    for (const j of enemy) {
+      const dx = x(j) - x(i), dy = y(j) - y(i)
+      const length = Math.hypot(dx, dy)
+      const ux = dx / length, uy = dy / length
+      // Estimate the total distance to the edge along the line of impact.
+      const exit = Math.min(
+        ux ? (ux > 0 ? 14.5 - x(j) : x(j) + 0.5) / Math.abs(ux) : Infinity,
+        uy ? (uy > 0 ? 14.5 - y(j) : y(j) + 0.5) / Math.abs(uy) : Infinity,
+      )
+      const cost = length + exit + Math.random() * 3
+      candidates.push({ i, ux, uy, length, cost })
+    }
+  candidates.sort((a, b) => a.cost - b.cost)
+  let best = -Infinity, move
+  // Preview at most eight shots. A softer approach can leave the shooter
+  // near the center when a full hit would set up an easy counter.
+  for (const { i, ux, uy, length } of candidates.slice(0, 4)) {
+    for (const offset of [0, (Math.random() - 0.5) * 1.25]) {
+      const angle = Math.atan2(uy, ux) + Math.asin(offset / length)
+      const power = offset ? 2 + Math.random() * 2 : 5
+      const shot = { i, dx: Math.cos(angle) * power, dy: Math.sin(angle) * power }
+      const { lost, destinations } = simulate(g.board, shot)
+      let score = Math.random() * 4
+      for (const k of lost) score += g.board[k] === p ? -110 : 100
+      const end = destinations[i]
+      if (valid(end)) score -= distance(end, 112) * 1.5
+      if (score > best) {
+        best = score
+        move = shot
+      }
+    }
+  }
   return move
 }
 function tactic(g, p, id, enemy) {
@@ -1331,13 +1404,13 @@ function evaluate(g, i, p, advanced) {
   if (g.players[p].tower) return b[i] === p ? 1e6 * (g.height[i] || 1) : 1
   let sum = 0,
     threats = 0
-  for (const [k, d] of dirs.entries()) {
+  for (const d of dirs) {
     const path = line(b, i, p, d),
       n = path.length
     if (
       n === 5 ||
       (n > 5 && has(g, p, 'rulebreaker')) ||
-      (n === 4 && (has(g, p, 'four') || (k >= 2 && has(g, p, 'diagonal'))))
+      (n === 4 && fourWins(d, (id) => has(g, p, id)))
     )
       return 1e8
     const open =
@@ -1375,6 +1448,7 @@ export function ai(g, level = 5) {
           g.options.find((id) =>
             [
               'four',
+              'diagonal',
               'tower',
               'opening',
               'triple',
@@ -1383,8 +1457,16 @@ export function ai(g, level = 5) {
             ].includes(id),
           ) || random(g.options),
       }
-    case 'tower':
-      return { type: 'tower', on: !has(g, p, 'four') && Math.random() < 0.92 }
+    case 'tower': {
+      const threats = Object.values(cards).filter(
+        ({ id, target }) =>
+          (target || id === 'shake') &&
+          !['shadow', 'own'].includes(target) &&
+          remaining(g, 3 - p, id) > 0,
+      ).length
+      const chance = Math.max(0.2, 0.92 - threats * 0.18)
+      return { type: 'tower', on: !has(g, p, 'four') && Math.random() < chance }
+    }
     case 'choice':
       return { type: 'choose', id: random(['duel', 'rps']) }
     case 'duel':
